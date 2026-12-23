@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>smol-mlx · Local inference</title>
+  <link rel="icon" href="data:," /><link rel="stylesheet" href="/style.css" />
+  <body>
+    <aside id="sidebar">
+      <div id="brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
+          <path
+            d="M1 20 10 4h6L4 26zm7 8L22 4h6L14 28zm10 0 10-17 3 6-6 11z"
+          /></svg
+        >smol-mlx
+      </div>
+      <button id="new" class="btn">
+        <i data-i="plus"></i>New chat<kbd>⌘ K</kbd>
+      </button>
+      <nav>
+        <a href="#chat"><i data-i="chat"></i>Chat</a>
+        <a href="#compare"><i data-i="compare"></i>Compare</a>
+        <a href="#kernels"><i data-i="chip"></i>Kernels</a>
+        <a href="#experiments"><i data-i="clock"></i>Experiments</a>
+      </nav>
+      <div class="rule"></div>
+      <div class="row">
+        <small>Recent chats</small
+        ><button
+          id="clear"
+          title="Clear chat history"
+          aria-label="Clear chat history"
+        >
+          <i data-i="trash"></i>
+        </button>
+      </div>
+      <div id="recent"></div>
+      <button id="device">
+        <i data-i="monitor"></i
+        ><span><b id="machine">Connecting…</b><span id="version"></span></span
+        ><em></em>
+      </button>
+    </aside>
+    <div id="shade"></div>
+    <main>
+      <header>
+        <button id="menu" aria-label="Show sidebar">
+          <i data-i="menu"></i>
+        </button>
+        <div id="selector">
+          <i data-i="cube"></i
+          ><select aria-label="Model" id="model">
+            <option value="mini">Inkling 2 Mini</option>
+            <option value="qwen">Qwen2 VL · 2B</option></select
+          ><i data-i="down"></i>
+        </div>
+        <span id="section"></span>
+        <div class="spacer"></div>
+        <button id="setup"></button>
+        <button class="btn" id="settings">
+          <i data-i="controls"></i>Controls
+        </button>
+      </header>
+      <section id="chat">
+        <div id="welcome">
+          <canvas
+            width="1800"
+            height="400"
+            id="art"
+            aria-hidden="true"
+          ></canvas>
+          <h1>What should we explore?</h1>
+        </div>
+        <div id="thread" hidden></div>
+        <form id="composer">
+          <button
+            id="preview"
+            type="button"
+            hidden
+            title="Remove image"
+          ></button>
+          <textarea
+            id="prompt"
+            rows="2"
+            placeholder="Message Inkling 2 Mini…"
+            aria-label="Message"
+            maxlength="16000"
+          ></textarea>
+          <div class="row">
+            <input
+              type="file"
+              id="image"
+              accept="image/jpeg,image/png,image/webp"
+              hidden
+            />
+            <button
+              type="button"
+              id="attach"
+              aria-label="Attach image"
+              title="Attach image"
+            >
+              <i data-i="attach"></i>
+            </button>
+            <button type="button" id="adapterBtn">
+              <i data-i="layers"></i><span id="adapterName">No LoRA</span
+              ><i data-i="down"></i>
+            </button>
+            <div class="spacer"></div>
+            <button type="button" id="modeBtn">
+              <i data-i="bolt"></i><span id="currentMode">Stock MLX</span>
+            </button>
+            <button id="send" aria-label="Send message">
+              <i data-i="up"></i>
+            </button>
+          </div>
+        </form>
+        <div id="suggestions">
+          <button
+            data-prompt="Explain how attention works in a transformer, using a simple example."
+          >
+            <i data-i="spark"></i>Explain attention
+          </button>
+          <button
+            data-prompt="Write an MLX function for RMS normalization and explain the shapes."
+          >
+            <i data-i="code"></i>Write MLX code
+          </button>
+          <button
+            data-prompt="How would you optimize memory usage for inference on a 32 GB Mac mini?"
+          >
+            <i data-i="bolt"></i>Optimize inference
+          </button>
+        </div>
+      </section>
+      <section id="compare" class="page" hidden>
+        <h1>Compare</h1>
+        <p>Run both implementations sequentially on the same device.</p>
+        <div class="panel">
+          <div class="tabs">
+            <button id="micro" class="active">Kernel</button
+            ><button id="full">Generation</button>
+          </div>
+          <div id="microConfig">
+            <h2>Soft-capped SwiGLU</h2>
+            <p id="baseline"></p>
+            <div class="fields">
+              <label
+                >Rows<input
+                  id="rows"
+                  type="number"
+                  min="1"
+                  max="2048"
+                  value="8" /></label
+              ><label
+                >Width<input
+                  id="width"
+                  type="number"
+                  min="16"
+                  max="8192"
+                  value="2304"
+              /></label>
+              <label
+                >Repetitions<input
+                  id="reps"
+                  type="number"
+                  min="1"
+                  max="101"
+                  value="11"
+              /></label>
+            </div>
+            <p>
+              Three warmups, alternating order, synchronized evaluation. No
+              model weights needed.
+            </p>
+          </div>
+          <div id="fullConfig" hidden>
+            <h2>Inkling 2 Mini</h2>
+            <p>
+              Stock versus candidate · greedy sampling · 128 tokens · one warmup
+              and three timed runs per mode
+            </p>
+            <label
+              >Candidate<select id="candidate">
+                <option value="dspark">DSpark</option>
+                <option value="metal">Fused Metal</option>
+              </select></label
+            >
+            <label
+              >Prompt<textarea id="question" rows="3">
+Explain how a GPU works in two sentences.</textarea
+              >
+            </label>
+            <p id="compareInfo"></p>
+          </div>
+          <button class="primary" id="run">
+            <i data-i="play"></i>Run comparison
+          </button>
+        </div>
+        <div id="results"></div>
+      </section>
+      <section id="kernels" class="page" hidden>
+        <h1>Kernels</h1>
+        <p>Inspect the custom code used by the Inkling 2 Mini expert layers.</p>
+        <div class="panel">
+          <h2>Soft-capped SwiGLU</h2>
+          <p>
+            Fuses two soft caps, a sigmoid and a product into a single Metal
+            kernel. MLX-VLM already compiles the baseline. Measure both before
+            choosing a default.
+          </p>
+          <pre id="source"></pre>
+          <p id="guard"></p>
+          <button class="primary" id="testKernel">
+            <i data-i="compare"></i>Compare kernels
+          </button>
+        </div>
+      </section>
+      <section id="experiments" class="page" hidden>
+        <h1>Experiments</h1>
+        <p>
+          Recent comparisons saved on this host. Select a run for timings and
+          metadata.
+        </p>
+        <div id="history"></div>
+      </section>
+    </main>
+    <dialog id="controls">
+      <div class="row">
+        <h2>Inference controls</h2>
+        <button class="close" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <label
+        >Execution<select id="mode">
+          <option value="stock">Stock MLX</option>
+          <option value="metal">Fused Metal</option>
+          <option value="dspark">DSpark</option>
+        </select></label
+      >
+      <label>LoRA adapter<select id="adapter"></select></label>
+      <p id="adapterHelp"></p>
+      <label
+        >Reasoning effort<select id="effort">
+          <option>none</option>
+          <option>low</option>
+          <option>medium</option>
+          <option>high</option>
+        </select></label
+      >
+      <label
+        >Output limit<select id="tokens">
+          <option>64</option>
+          <option>128</option>
+          <option selected>256</option>
+          <option>512</option>
+          <option>1024</option>
+        </select></label
+      >
+      <div class="row">
+        <button class="btn" id="unload">Unload model</button
+        ><button class="primary close">Done</button>
+      </div>
+    </dialog>
+    <dialog id="guide">
+      <div class="row">
+        <h2>Local model setup</h2>
+        <button class="close" aria-label="Close"><i data-i="x"></i></button>
+      </div>
+      <p id="repo"></p>
+      <p>
+        Run this command in the repository on the inference host. Refresh after
+        the download completes.
+      </p>
+      <pre id="command"></pre>
+      <p>
+        For the 32 GB Mac mini, start with stock MLX and short prompts. Model
+        loading starts on the first message.
+      </p>
+      <p>Without weights, you can still run a kernel benchmark.</p>
+      <div class="row">
+        <button class="btn" id="goCompare">Compare kernels</button
+        ><button class="primary" id="refresh">Refresh</button>
+      </div>
+    </dialog>
+    <div role="alert" id="notice" hidden></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
