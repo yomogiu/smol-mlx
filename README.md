@@ -2,6 +2,8 @@
 
 Chat with Inkling 2 Mini and compare kernel changes on the same machine. The web UI ships with the Python package. It needs no Node build, hosted inference key or external UI assets.
 
+See [TODO.md](TODO.md) for the Mac validation checklist and the next optimization experiments.
+
 ## Start on Apple silicon
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and open Terminal in the extracted project folder. Use a native arm64 shell on a recent macOS version supported by MLX 0.33.
